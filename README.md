@@ -6,9 +6,9 @@ A fully offline browser-based converter for Chinese Mainland standard Traditiona
 
 ## Live Demo
 
-GitHub Pages:
+Cloudflare Pages:
 
-https://fionviber.github.io/ChineseConverter/
+https://xiaohammer-converter.pages.dev/
 
 ## Screenshot
 
