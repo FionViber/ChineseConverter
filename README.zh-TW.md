@@ -6,9 +6,9 @@
 
 ## 線上演示
 
-GitHub Pages:
+Cloudflare Pages:
 
-https://fionviber.github.io/ChineseConverter/
+https://xiaohammer-converter.pages.dev/
 
 ## 截圖
 
