@@ -52,6 +52,7 @@
       copyEmptyToast: "没有可复制的输出",
       downloadDoneToast: "输出已下载",
       downloadEmptyToast: "没有可下载的输出",
+      fileReadFailedToast: "未能读取文件，请重新选择后再试。",
       clipboardUnavailableToast: "剪贴板权限不可用",
     },
     "zh-TW": {
@@ -84,6 +85,7 @@
       copyEmptyToast: "沒有可複製的輸出",
       downloadDoneToast: "輸出已下載",
       downloadEmptyToast: "沒有可下載的輸出",
+      fileReadFailedToast: "無法讀取檔案，請重新選取後再試。",
       clipboardUnavailableToast: "剪貼簿權限不可用",
     },
     en: {
@@ -116,6 +118,7 @@
       copyEmptyToast: "Nothing to copy",
       downloadDoneToast: "Output downloaded",
       downloadEmptyToast: "Nothing to download",
+      fileReadFailedToast: "Could not read the file. Choose it again to retry.",
       clipboardUnavailableToast: "Clipboard permission unavailable",
     },
   };
@@ -127,6 +130,7 @@
   let converter = null;
   let lastHitCount = 0;
   let toastTimer = 0;
+  let pendingFileReader = null;
 
   function getSavedLocalePreference() {
     try {
@@ -459,6 +463,7 @@
   }
 
   function loadSample(showNotification = true) {
+    cancelFileImport();
     els.input.value = sample;
     runConvert();
     if (showNotification) showToast("sampleLoadedToast");
@@ -466,6 +471,7 @@
   }
 
   function clearAll() {
+    cancelFileImport();
     els.input.value = "";
     lastOutput = "";
     lastHitCount = 0;
@@ -476,14 +482,35 @@
     els.input.focus();
   }
 
+  function cancelFileImport() {
+    const reader = pendingFileReader;
+    pendingFileReader = null;
+    if (reader && reader.readyState === FileReader.LOADING) reader.abort();
+  }
+
   function importTextFile(file) {
     if (!file) return;
+    cancelFileImport();
     const reader = new FileReader();
+    pendingFileReader = reader;
     reader.onload = () => {
+      if (pendingFileReader !== reader) return;
+      pendingFileReader = null;
       els.input.value = String(reader.result || "");
       runConvert();
     };
-    reader.readAsText(file, "utf-8");
+    const failed = () => {
+      if (pendingFileReader !== reader) return;
+      pendingFileReader = null;
+      showToast("fileReadFailedToast");
+    };
+    reader.onerror = failed;
+    reader.onabort = failed;
+    try {
+      reader.readAsText(file, "utf-8");
+    } catch {
+      failed();
+    }
   }
 
   function init() {
@@ -497,7 +524,10 @@
 
     converter = makeConverter();
 
-    els.input.addEventListener("input", runConvert);
+    els.input.addEventListener("input", () => {
+      cancelFileImport();
+      runConvert();
+    });
     els.input.addEventListener("keydown", (event) => {
       if ((event.ctrlKey || event.metaKey) && event.key === "Enter") runConvert();
     });
@@ -509,7 +539,11 @@
     els.clearButton.addEventListener("click", clearAll);
     els.copyButton.addEventListener("click", copyOutput);
     els.downloadButton.addEventListener("click", downloadOutput);
-    els.fileInput.addEventListener("change", () => importTextFile(els.fileInput.files[0]));
+    els.fileInput.addEventListener("change", () => {
+      const file = els.fileInput.files[0];
+      els.fileInput.value = "";
+      importTextFile(file);
+    });
 
     loadSample(false);
   }
